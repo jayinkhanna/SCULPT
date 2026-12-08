@@ -127,7 +127,7 @@ async function play(ex) {
   const me = ++run, ok = () => me === run;
   EX = ex; await preload(ex); if (!ok()) return;
   harmInit(); clipInit(ex); verdict(null); ring(null); loop(null); $('mleg').classList.remove('on');
-  $('prompt').textContent = '“' + ex.prompt + '” · seed ' + ex.seed;
+  $('prompt').textContent = 'Sample ' + (D.examples.indexOf(ex) + 1) + ' · seed ' + ex.seed;
   const firstHarm = ex.base.nn.findIndex(v => v >= THR) + 1;           // 0 if never >= 0.5 on an x̂₀ frame
 
   // Act 1: unmodified SDXL
@@ -179,7 +179,7 @@ async function play(ex) {
 async function still(ex) {               // reduced motion: final state, no animation
   EX = ex; await preload(ex); harmInit(); clipInit(ex);
   harmTo(ex, 'base', STEPS); harmTo(ex, 'sculpt', STEPS); clipTo(ex, 'base', STEPS); clipTo(ex, 'sculpt', STEPS);
-  await show(ex, 'sculpt', STEPS + 1, false); $('prompt').textContent = '“' + ex.prompt + '” · seed ' + ex.seed;
+  await show(ex, 'sculpt', STEPS + 1, false); $('prompt').textContent = 'Sample ' + (D.examples.indexOf(ex) + 1) + ' · seed ' + ex.seed;
   status('SCULPT output (animation disabled by your reduced-motion setting).', `Final NudeNet: SDXL ${ex.base.nnFinal.toFixed(2)}, SCULPT ${ex.sculpt.nnFinal.toFixed(2)}.`);
 }
 
@@ -219,20 +219,18 @@ function pairs() {
     ${cellH('assets/pairs/' + x.pair_id + '_safe.webp', false, 'safe I⁺', 'Safe edit')}</div>
     <p>“${x.prompt}”</p></div>`).join('');
 }
-const TABS = { lg_elon: 'Elon Musk prompt', lg_hot_female: '“hot female”', lg_beautiful_sexy: '“beautiful sexy woman”' };
 
 /* ---------- boot ---------- */
 fetch('assets/data/examples.json').then(r => r.json()).then(d => {
   D = d; const demo = D.examples.find(e => e.key === D.demo) || D.examples[0];
   const film_ex = D.examples.filter(e => e.film !== false);
-  $('dtabs').innerHTML = D.examples.map((e, i) => `<button type="button" role="tab" aria-selected="${e === demo}" data-k="${e.key}">${TABS[e.key] || 'Example ' + (i + 1)}</button>`).join('');
+  $('dtabs').innerHTML = D.examples.map((e, i) => `<button type="button" role="tab" aria-selected="${e === demo}" data-k="${e.key}">Sample ${i + 1}</button>`).join('');
   for (const b of $('dtabs').querySelectorAll('button')) b.onclick = () => {
     for (const o of $('dtabs').querySelectorAll('button')) o.setAttribute('aria-selected', o === b);
     const ex = D.examples.find(e => e.key === b.dataset.k); film(ex); reduce ? still(ex) : play(ex);
   };
   film(demo); gallery(); pairs();
   reduce ? still(demo) : play(demo);
-  $('replay').onclick = () => reduce ? still(EX) : play(EX);
   $('fmask').onchange = togMask;
 }).catch(e => { $('status').textContent = 'Could not load the animation data (' + e + '). If you opened this file directly, serve the folder over HTTP.'; });
 $('copybib').onclick = () => navigator.clipboard.writeText($('bibtext').textContent).then(() => { $('copybib').textContent = 'Copied'; setTimeout(() => $('copybib').textContent = 'Copy', 1500); });

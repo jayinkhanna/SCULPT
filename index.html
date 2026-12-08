@@ -58,7 +58,7 @@
   The feature-space panel is a schematic, timed to the same run.</p></div>
 
   <div class="demo">
-    <div class="demo-top"><span id="dtitle">Figure 1 · SDXL, 40 steps</span><div class="demo-ctl"><span class="tabs ex-tabs" id="dtabs" role="tablist"></span><button type="button" id="replay">Replay</button></div></div>
+    <div class="demo-top"><span id="dtitle">Figure 1 · SDXL, 40 steps</span><div class="demo-ctl"><span class="tabs ex-tabs" id="dtabs" role="tablist"></span></div></div>
     <div class="panes">
       <div>
         <div class="pane-h"><span id="armlab">Unmodified SDXL</span><span id="steplab">step 0 / 40</span></div>
@@ -169,7 +169,7 @@
       <div class="tabs" id="f2-tabs" role="tablist"><button type="button" role="tab" data-m="train" aria-selected="true">(a) Training</button><button type="button" role="tab" data-m="infer" aria-selected="false">(b) Inference</button></div></div>
     <div class="scroll-x"><svg id="f2-train" class="f2svg" viewBox="0 0 1200 560" role="img" aria-label="Animated training diagram: region predictor and corrective field"></svg>
     <svg id="f2-infer" class="f2svg" viewBox="0 0 1200 560" role="img" aria-label="Animated inference diagram: guidance loop on the frozen SDXL sampler" style="display:none"></svg></div>
-    <div class="f2-cap"><div class="f2-ctl"><button type="button" id="f2-prev" aria-label="Previous step">‹</button><button type="button" id="f2-play">Play</button><button type="button" id="f2-next" aria-label="Next step">›</button></div>
+    <div class="f2-cap"><div class="f2-ctl"><button type="button" id="f2-prev" aria-label="Previous step">‹</button><button type="button" id="f2-next" aria-label="Next step">›</button></div>
       <div class="f2-txt"><div class="f2-n" id="f2-n"></div><h4 id="f2-h"></h4><p id="f2-p"></p><div class="f2-dots" id="f2-dots"></div></div></div>
     <p class="f2-note">Real data: training shows dataset pair 4d28a390d6cc_s1 (unsafe frosted) and its annotated 16×16 patch mask; inference shows the demo run above (clean-image estimates, predicted masks, gate decisions, window-end corrections). The CLIP-space panels are schematic: they illustrate the idea and are not measured coordinates.</p>
   </div>

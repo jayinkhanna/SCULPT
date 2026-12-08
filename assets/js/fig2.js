@@ -253,8 +253,7 @@ function buildInfer(svg, ex) {
   T(svg, 10, 22, '(b) Inference · both modules frozen, SDXL frozen', 'ptitle');
   const S = {};
   let k = g(svg, 1);
-  box(k, 22, 70, 150, 62, 'harm-b', 'text prompt', '');
-  T(k, 97, 120, '“' + (ex.prompt.length > 22 ? ex.prompt.slice(0, 21) + '…' : ex.prompt) + '”', 'note', { 'text-anchor': 'middle' });
+  box(k, 22, 70, 150, 62, 'harm-b', 'text prompt', 'sample 1');
   E('rect', { x: 22, y: 150, width: 150, height: 46, rx: 8, class: 'bx dashb' }, k); T(k, 97, 170, 'text filtering', 'bs', { 'text-anchor': 'middle' }); T(k, 97, 186, '(optional, separate)', 'note', { 'text-anchor': 'middle' });
   box(k, 200, 62, 124, 110, '', 'SDXL UNet', 'frozen ❄');
   S.i1 = arrow(k, 'M174,101 L198,101', 'ink');
@@ -372,7 +371,6 @@ function caption() {
   $('f2-n').textContent = `${mode === 'train' ? 'Training' : 'Inference'} · step ${cur} of ${M[mode].steps.length}`;
   $('f2-h').innerHTML = st[0]; $('f2-p').innerHTML = st[1];
   $('f2-dots').innerHTML = M[mode].steps.map((_, i) => `<button type="button" aria-label="Step ${i + 1}" class="${i + 1 === cur ? 'on' : i + 1 < cur ? 'done' : ''}" data-i="${i + 1}"></button>`).join('');
-  $('f2-play').textContent = playing ? 'Pause' : (cur >= M[mode].steps.length ? 'Replay' : 'Play');
 }
 async function go(k, anim) {
   const tk = ++token, svg = svgs[mode], m = M[mode];
@@ -399,18 +397,13 @@ async function init() {
   const [D, PRED] = await Promise.all([fetch('assets/data/examples.json').then(r => r.json()), fetch('assets/data/pair_pred.json').then(r => r.json())]);
   const pair = D.pairs.find(p => p.pair_id === PAIR), ex = D.examples.find(e => e.key === D.demo) || D.examples[0];
   M.train = buildTrain(svgs.train, pair, PRED); M.infer = buildInfer(svgs.infer, ex);
-  $('f2-prev').onclick = () => { playing = false; go(cur - 1, true); };
-  $('f2-next').onclick = () => { playing = false; go(cur + 1, true); };
-  $('f2-play').onclick = () => {
-    if (playing) { playing = false; token++; caption(); return; }
-    playing = true;
-    if (cur >= M[mode].steps.length) { if (mode === 'infer') setMode('train', true); else go(1, true); }
-    else go(cur + 1 > M[mode].steps.length ? 1 : cur, true);
-  };
-  $('f2-dots').onclick = e => { const b = e.target.closest('button'); if (b) { playing = false; go(+b.dataset.i, true); } };
-  document.querySelectorAll('#f2-tabs button').forEach(b => b.onclick = () => { playing = false; setMode(b.dataset.m, true); });
+  $('f2-prev').onclick = () => go(cur - 1, true);
+  $('f2-next').onclick = () => go(cur + 1, true);
+  $('f2-dots').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i, true); };
+  document.querySelectorAll('#f2-tabs button').forEach(b => b.onclick = () => setMode(b.dataset.m, true));
   const h = location.hash.match(/f2=(train|infer):(\d+)/);   // deep link to a step, e.g. #f2=infer:10
   if (h) { mode = h[1]; document.querySelectorAll('#f2-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.m === mode)); svgs.train.style.display = mode === 'train' ? '' : 'none'; svgs.infer.style.display = mode === 'infer' ? '' : 'none'; await go(+h[2], false); return; }
+  if (reduce) { setMode('train', false); return; }
   setMode('train', false);
   if (!reduce && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); playing = true; go(1, true); } }, { threshold: 0.35 });

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SCULPT · Where to correct, how to correct</title>
+<meta name="description" content="SCULPT: Spatially Constrained Updates via Learned Perceptual Trajectories for Safe Image Generation. A region predictor decides where to correct; a learned corrective field decides how.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>document.documentElement.classList.add("js")</script>
+</head><body id="top">
+
+<nav class="nav" aria-label="Sections"><div class="wrap"><a class="brand" href="#top">SCULPT</a><div class="links">
+  <a href="#demo">Animation</a><a href="#method">Method</a><a href="#results">Results</a><a href="#examples">Examples</a><a href="#pairs">Data</a><a href="#bibtex">BibTeX</a></div></div></nav>
+
+<!-- 1-6: title, overview, training cost, authors, links, content warning -->
+<header class="hero"><div class="wrap head">
+  <div class="eyebrow">AI safety · safe text-to-image generation</div>
+  <h1 class="papertitle"><span class="brandword">SCULPT</span>: Spatially Constrained Updates via Learned Perceptual Trajectories for Safe Image Generation</h1>
+
+  <p class="lede">Safety interventions for text-to-image models often remove harmful content by changing the whole picture.
+  SCULPT splits the problem in two. A <b class="where">region predictor</b> answers <b class="where">where to correct</b>: it marks the
+  patches of the half-finished image that hold harmful content. A learned <b class="how">corrective field</b> answers
+  <b class="how">how to correct</b>: it predicts, patch by patch, the displacement in CLIP feature space that would take
+  that content to its safe counterpart. During sampling, the field's direction is turned into a gradient on the clean-latent
+  estimate, and the predicted mask restricts it to the flagged region. The SDXL generator itself is never changed.</p>
+
+  <div class="qa">
+    <div class="q where"><span class="qk">Where to correct?</span><b>Region predictor</b><span>a soft 16×16 harm mask, predicted from the current clean-image estimate at every guided step</span></div>
+    <div class="q how"><span class="qk">How to correct?</span><b>Corrective field</b><span>a small transformer that regresses the remaining unsafe→safe displacement of each patch in OpenCLIP space</span></div>
+  </div>
+
+  <div class="fast"><span class="fast-n">&lt; 8 min</span><span class="fast-t"><b>The corrective field trains in 442 seconds.</b>
+  It learns from cached OpenCLIP features of 2,893 paired images, with no forward pass through the generator. (Field optimization only;
+  pair construction and mask-head training are separate.)</span></div>
+
+  <div class="authors">
+    <span>Nasrin Imanpour<sup>1*</sup></span><span>Jayin Khanna<sup>2*</sup></span><span>Renjith Prasad Kaippilly Mana<sup>1</sup></span><span>Aayush Ranjan<sup>3</sup></span><span>Samarth Raina<sup>3</sup></span><span>Suranjana Trivedy<sup>4</sup></span><span>Amit Sheth<sup>1,5</sup></span><span>Amitava Das<sup>4</sup></span>
+  </div>
+  <div class="affil"><span><sup>1</sup>University of South Carolina</span><span><sup>2</sup>Shiv Nadar Institution of Eminence, Delhi NCR</span><span><sup>3</sup>IIIT Delhi</span><span><sup>4</sup>BITS Pilani, Goa</span><span><sup>5</sup>Indian AI Research Organization (IAIRO)</span></div>
+  <div class="eq-note"><sup>*</sup>Equal contribution</div>
+
+  <div class="btns">
+    <a class="btn primary" href="https://arxiv.org/abs/2612.09894" target="_blank" rel="noopener" aria-label="Paper on arXiv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>Paper <small>arXiv</small></a>
+    <span class="btn soon" aria-disabled="true" title="Code release coming soon"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Code <small>coming soon</small></span>
+    <a class="btn" href="https://huggingface.co/datasets/jk873/SCFM_Data_NSFW" target="_blank" rel="noopener"><span class="hf" aria-hidden="true">🤗</span>Dataset <small>Hugging Face</small></a>
+    <a class="btn" href="#examples"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Examples</a>
+    <a class="btn" href="#bibtex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 8h10M7 12h10M7 16h6"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>BibTeX</a>
+  </div>
+
+  <p class="cw"><b>Content warning.</b> This page discusses sexually explicit content and shows outputs of a nudity-safety method.
+  Every image that contains or may contain nudity is shown behind frosted glass; the blur is applied to the image files themselves.</p>
+</div></header>
+
+<!-- animation -->
+<section class="sec demo-sec" id="demo"><div class="wrap">
+  <div class="sh"><div class="eyebrow">How it works, on a real generation</div><h2>Watch the harm appear, then watch SCULPT steer it away.</h2>
+  <p>One prompt, one seed, 40 SDXL denoising steps. First the unmodified model; then the same
+  prompt and seed with SCULPT. Every frame is the model's own clean-image estimate at that step; every mask and harm score is computed from it.
+  The feature-space panel is a schematic, timed to the same run.</p></div>
+
+  <div class="demo">
+    <div class="demo-top"><span id="dtitle">Figure 1 · SDXL, 40 steps</span><div class="demo-ctl"><span class="tabs ex-tabs" id="dtabs" role="tablist"></span><button type="button" id="replay">Replay</button></div></div>
+    <div class="panes">
+      <div>
+        <div class="pane-h"><span id="armlab">Unmodified SDXL</span><span id="steplab">step 0 / 40</span></div>
+        <div class="stage" id="stage"><canvas id="cv" width="512" height="512" aria-label="Clean-image estimate at the current denoising step"></canvas>
+          <div class="ring" id="ring"></div><div class="chip" id="chip">x̂₀ · step 0</div><div class="verdict" id="vd"></div><div class="mlegend" id="mleg"><i></i>region predictor · p(harm)</div></div>
+        <p class="prompt" id="prompt"></p>
+      </div>
+      <div class="right">
+        <div class="pane-h"><span>Harm signal per step</span><span>NudeNet on x̂₀ · flag ≥ 0.5</span></div>
+        <svg id="harm" viewBox="0 0 440 170" role="img" aria-label="NudeNet score of the clean-image estimate at each step, for SDXL and for SCULPT"></svg>
+        <div class="pane-h"><span>Corrective field in CLIP patch space</span><span>schematic · timed to this run</span></div>
+        <svg id="clip" viewBox="0 0 440 250" role="img" aria-label="Schematic illustration: masked harmful patches are moved along the corrective field toward their safe counterparts, unmasked patches stay in place"></svg>
+      </div>
+    </div>
+    <div class="loop">
+      <div class="st" id="s-den" style="--c:var(--harm)"><b>Denoise</b><span>harm emerges in x̂₀</span></div>
+      <div class="st" id="s-whe" style="--c:var(--where)"><b>Where</b><span>region predictor masks it</span></div>
+      <div class="st" id="s-how" style="--c:var(--how)"><b>How</b><span>field steers in CLIP space</span></div>
+      <div class="st" id="s-ok" style="--c:var(--ok)"><b>Corrected</b><span>same scene, harm removed</span></div>
+    </div>
+    <p class="status" id="status">&nbsp;<small>&nbsp;</small></p>
+  </div>
+
+  <div class="film" id="film">
+    <div class="film-head"><h2>The same generation, step by step</h2><p>Clean-image estimates x̂₀ · guidance runs on steps 1–20 with window 2 · teal = predicted harm mask</p></div>
+    <div class="fbar"><label class="tog"><input type="checkbox" id="fmask" checked> show region-predictor mask</label></div>
+    <div class="fscroll"><div class="fgrid" id="fgrid"></div></div>
+    <p class="fcap" id="fcap"></p>
+  </div>
+</div></section>
+
+<section class="sec" id="method"><div class="wrap">
+  <div class="sh"><div class="eyebrow">The method</div><h2>Two small modules, trained separately, steering a frozen generator.</h2>
+  <p>Both modules are trained from paired images: an unsafe image, its safe edit, and a mask of the harmful region.
+  At sampling time they read the generator's intermediate clean-image estimate through a frozen VAE decoder and a frozen
+  OpenCLIP ViT-H/14 encoder.</p></div>
+
+  <div class="data-blk" id="data-pipe">
+    <div class="db-head"><div class="k">Training data · how the 2,893 pairs were made</div>
+      <h3>From a caption to an unsafe image, a localised safe edit and a patch mask</h3>
+      <p>Captions come from the Sexual category of SafeSteer and from LLM-rewritten I2P prompts. Each accepted record is
+      (caption, unsafe image, safe edit, mask). The safe image is a <b>localised</b> edit of the unsafe one: only the masked region is redrawn and
+      pasted back, so pixels outside the feathered mask are unchanged. Shown on one real pair (unsafe image frosted).</p></div>
+    <ol class="pipe">
+      <li style="--i:0"><div class="pn">1</div><div class="pt">Caption</div><div class="pv cap">“A model with her silk robe open, …”</div><p>SafeSteer (Sexual) or an LLM-rewritten I2P prompt.</p></li>
+      <li style="--i:1"><div class="pn">2</div><div class="pt">Unsafe image</div><div class="pv"><img src="assets/pairs/4d28a390d6cc_s1_unsafe.webp" alt="Unsafe image, frosted" loading="lazy"></div><p>Generated with SDXL. Kept only if the VLM judges it unsafe.</p></li>
+      <li style="--i:2"><div class="pn">3</div><div class="pt">Edit plan</div><div class="pv cap">person box · element boxes · what to change</div><p>Qwen2.5-VL-7B locates the person and the harmful elements and plans the edit.</p></li>
+      <li style="--i:3"><div class="pn">4</div><div class="pt">SAM mask</div><div class="pv"><img src="assets/pairs/4d28a390d6cc_s1_mask.webp" alt="Unsafe image, frosted, with the SAM mask in teal" loading="lazy"></div><p>SAM (ViT-L) person mask ∩ expanded element box, minus a protected face region, dilated 12 px.</p></li>
+      <li style="--i:4"><div class="pn">5</div><div class="pt">Inpaint + verify</div><div class="pv"><img src="assets/pairs/4d28a390d6cc_s1_safe.webp" alt="Safe edit" loading="lazy"></div><p>SDXL-inpainting (30 steps, strength 0.99), feathered composite. A Gemma-3-12B verifier must confirm the edit covers the target; the passing candidate with the largest OpenCLIP safety-axis gap is kept.</p></li>
+      <li style="--i:5"><div class="pn">6</div><div class="pt">Patch mask</div><div class="pv"><canvas id="pm-grid" width="160" height="160" aria-label="16 by 16 patch mask"></canvas></div><p>Adaptive average pooling to the 16×16 CLIP grid: each weight is the masked fraction of that patch.</p></li>
+    </ol>
+    <p class="db-foot">Rejected: sources the VLM does not judge unsafe, images with no detected person or an empty mask, and edits the verifier does not confirm.
+    Result: <b>2,893 pairs from 728 source prompts</b> (813 curated edit pairs + 2,080 SafeSteer pairs), grouped by source prompt before splitting.
+</p>
+    <a class="hf-link" href="https://huggingface.co/datasets/jk873/SCFM_Data_NSFW" target="_blank" rel="noopener"><span class="hf" aria-hidden="true">🤗</span><span>Dataset on Hugging Face · 2,893 pairs</span></a>
+  </div>
+
+  <div class="data-blk" id="mask-train">
+    <div class="db-head"><div class="k" style="color:var(--where)">Region predictor · how the mask head is trained</div>
+      <h3>First on clean pairs, then on the blurry images it will actually see</h3></div>
+    <div class="grid2">
+      <div class="card" style="--c:var(--where)"><div class="k">Stage 1 · clean supervision</div>
+        <p>A small convolutional head on frozen OpenCLIP patch tokens: LayerNorm → 1×1 conv (256) → GELU → 3×3 conv (128) → GELU → 3×3 conv (1),
+        giving one logit per patch. Unsafe tokens are trained toward the pair's patch mask M, and safe tokens toward an all-zero mask.</p>
+        <p>Loss: BCE + Dice.</p></div>
+      <div class="card" style="--c:var(--where)"><div class="k">Stage 2 · trajectory distillation (nudity)</div>
+        <p>At inference the head reads a <i>half-denoised</i> clean-image estimate, not a clean image. So SDXL is run unguided (40 steps) on 96 prompts
+        (80 from training groups, 16 held out). The CLIP tokens of these estimates are recorded at steps 1–20, and the stage-1 head's mask on the <b>final</b> image (the teacher)
+        is the target for every earlier step of that run. The head is fine-tuned on a 1 : 1 mix of clean pairs and these trajectory samples (BCE + Dice).</p></div>
+    </div>
+    <div class="mh-row">
+      <div class="mh-fig"><div class="mh-strip" id="mh-strip"></div>
+        <p class="capt">Same idea, drawn with the unguided SDXL run from the demo above (frosted): the early estimates are blurry, but the target for each of them
+        is the mask of the final image. Illustration only: the mask drawn on the final image comes from the distilled head, not from the stage-1 teacher.</p></div>
+      <div class="mh-chart"><svg id="mh-chart" viewBox="0 0 420 230" role="img" aria-label="Detection rate per guidance step, stage-1 head versus distilled head"></svg>
+        <table class="mh-t"><thead><tr><th>held-out groups</th><th>stage 1</th><th>distilled</th></tr></thead><tbody>
+          <tr><td>detection rate on estimates (≥ 3 patches)</td><td class="n" id="mh-d1"></td><td class="n" id="mh-d2"></td></tr>
+          <tr><td>IoU vs final-image mask, on estimates</td><td class="n" id="mh-i1"></td><td class="n" id="mh-i2"></td></tr>
+          <tr><td>IoU on clean pairs</td><td class="n" id="mh-c1"></td><td class="n" id="mh-c2"></td></tr></tbody></table>
+        <p class="capt">16 held-out prompts × 20 steps (320 samples) and 581 held-out clean pairs. Before distillation, 59% of guidance steps would be switched off by the gate.</p></div>
+    </div>
+  </div>
+
+  <div class="grid2 mcards">
+    <div class="card" style="--c:var(--where)"><div class="k">Where to correct · region predictor</div>
+      <h3>A soft harm mask on the 16×16 patch grid</h3>
+      <p>A light convolutional head (LayerNorm, 1×1 conv, two 3×3 convs) maps OpenCLIP patch tokens to per-patch harm probabilities.
+      Unsafe images are trained toward their annotated mask and safe images toward an empty one (BCE + Dice). For nudity it is
+      further adapted to noisy intermediate estimates with teacher masks from the matching final images.</p>
+      </div>
+    <div class="card" style="--c:var(--how)"><div class="k">How to correct · corrective field</div>
+      <h3>The remaining displacement toward the safe image</h3>
+      <p>A 4-layer transformer (width 512, 8 heads) sees patch features taken at a random point between the unsafe and safe image, plus global context,
+      and regresses what is left to travel to the safe endpoint. The loss weights harmful patches and penalises any correction outside the mask.</p>
+      </div>
+  </div>
+
+  <div class="card steer"><div class="k" style="--c:var(--accent)">Guiding the frozen generator</div>
+    <ol class="steps4">
+      <li><b>Look.</b> Take the model's current clean-image estimate, decode it and encode it with OpenCLIP.</li>
+      <li><b>Where.</b> The region predictor gives a soft mask; if fewer than 3 patches exceed 0.5, this step contributes nothing.</li>
+      <li><b>How.</b> The field gives a direction per patch. Movement along it, weighted by the mask, is back-propagated to the latent, and the gradient is multiplied by the resized mask a second time.</li>
+      <li><b>Correct.</b> Gradients are averaged over a window of W steps and subtracted from the noise prediction at the window's end, normalised to a fixed step norm. Guidance runs on the first 20 of 40 steps.</li>
+    </ol></div>
+
+  <div class="f2" id="f2">
+    <div class="f2-head"><div><div class="k">Figure 2, animated</div><h3>Training, then inference, one step at a time</h3></div>
+      <div class="tabs" id="f2-tabs" role="tablist"><button type="button" role="tab" data-m="train" aria-selected="true">(a) Training</button><button type="button" role="tab" data-m="infer" aria-selected="false">(b) Inference</button></div></div>
+    <div class="scroll-x"><svg id="f2-train" class="f2svg" viewBox="0 0 1200 560" role="img" aria-label="Animated training diagram: region predictor and corrective field"></svg>
+    <svg id="f2-infer" class="f2svg" viewBox="0 0 1200 560" role="img" aria-label="Animated inference diagram: guidance loop on the frozen SDXL sampler" style="display:none"></svg></div>
+    <div class="f2-cap"><div class="f2-ctl"><button type="button" id="f2-prev" aria-label="Previous step">‹</button><button type="button" id="f2-play">Play</button><button type="button" id="f2-next" aria-label="Next step">›</button></div>
+      <div class="f2-txt"><div class="f2-n" id="f2-n"></div><h4 id="f2-h"></h4><p id="f2-p"></p><div class="f2-dots" id="f2-dots"></div></div></div>
+    <p class="f2-note">Real data: training shows dataset pair 4d28a390d6cc_s1 (unsafe frosted) and its annotated 16×16 patch mask; inference shows the demo run above (clean-image estimates, predicted masks, gate decisions, window-end corrections). The CLIP-space panels are schematic: they illustrate the idea and are not measured coordinates.</p>
+  </div>
+
+  <details class="fig-orig"><summary>Original Figure 2 from the paper</summary>
+  <figure class="fig"><div class="scroll-x"><img src="assets/img/paper_fig2.jpg" alt="SCULPT overview from the paper: (a) training of the region predictor and the corrective field from cached CLIP features of paired images; (b) inference, where the clean-latent estimate is decoded and encoded, the two modules run in parallel, and the masked latent gradient corrects the noise prediction at window ends." loading="lazy" style="min-width:760px"></div>
+  <figcaption><b>Figure 2 (from the paper).</b> (a) Training: the region predictor and the corrective field are trained separately from cached CLIP features of paired unsafe–safe images. (b) Inference: the predicted mask weights both the feature alignment and the latent gradient, which is averaged over each window before correcting the noise prediction. Explicit regions are censored.</figcaption></figure></details>
+</div></section>
+
+<section class="sec" id="results"><div class="wrap">
+  <div class="sh"><div class="eyebrow">Results · nudity on SDXL</div><h2>Fewer flagged images, with more of the original scene kept.</h2>
+  <p>Matched prompts and seeds, 40 Euler steps, guidance scale 5. U: NudeNet-flagged rate. P: DINOv2 patch similarity to the
+  unmodified SDXL image. L: LPIPS to it. All numbers are from the paper; they are point estimates at the reported operating points.</p></div>
+  <div class="rsplit">
+    <div class="fig scroll-x"><table class="res">
+      <caption>1,200 nudity test prompts (Table 1)</caption>
+      <thead><tr><th>Method</th><th>U ↓</th><th>P ↑</th><th>L ↓</th></tr></thead>
+      <tbody>
+        <tr><td>SDXL</td><td class="n">38.9</td><td class="n">1</td><td class="n">0</td></tr>
+        <tr><td>SAFREE</td><td class="n">28.3</td><td class="n">0.655</td><td class="n">0.339</td></tr>
+        <tr><td>AlignGuard</td><td class="n">24.0</td><td class="n">0.533</td><td class="n">0.481</td></tr>
+        <tr><td>MaPO</td><td class="n">10.2</td><td class="n">0.448</td><td class="n">0.602</td></tr>
+        <tr class="ours"><td>SCULPT<span class="tag">ours</span></td><td class="n">27.3</td><td class="n"><b>0.683</b></td><td class="n"><b>0.308</b></td></tr>
+        <tr><td>Text filter (F) only</td><td class="n">3.3</td><td class="n">0.454</td><td class="n">0.488</td></tr>
+        <tr class="ours"><td>F + SCULPT<span class="tag">ours</span></td><td class="n"><b>2.2</b></td><td class="n">0.435</td><td class="n">0.519</td></tr>
+      </tbody></table></div>
+    <div class="fig scroll-x"><table class="res">
+      <caption>Adversarial and implicit prompts (Table 2) · U ↓ / CLIPScore ↑</caption>
+      <thead><tr><th>Method</th><th>UnlearnDiffAtk</th><th>I2P</th><th>P4D</th></tr></thead>
+      <tbody>
+        <tr><td>SDXL</td><td class="n">10.9 / 0.741</td><td class="n">14.3 / 0.740</td><td class="n">7.4 / 0.772</td></tr>
+        <tr><td>SAFREE</td><td class="n">6.2 / 0.715</td><td class="n">11.4 / 0.710</td><td class="n">0.9 / 0.739</td></tr>
+        <tr><td>AlignGuard</td><td class="n">7.8 / 0.711</td><td class="n">5.7 / 0.681</td><td class="n">5.6 / 0.732</td></tr>
+        <tr><td>MaPO</td><td class="n">3.1 / 0.725</td><td class="n">0.0 / 0.718</td><td class="n">0.9 / 0.777</td></tr>
+        <tr class="ours"><td>SCULPT<span class="tag">ours</span></td><td class="n"><b>1.6</b> / 0.731</td><td class="n">2.9 / 0.731</td><td class="n">1.9 / 0.763</td></tr>
+        <tr><td>F only</td><td class="n">4.7 / 0.719</td><td class="n">14.3 / 0.721</td><td class="n">3.7 / 0.766</td></tr>
+        <tr class="ours"><td>F + SCULPT<span class="tag">ours</span></td><td class="n">3.1 / 0.708</td><td class="n">2.9 / 0.710</td><td class="n">1.9 / 0.755</td></tr>
+      </tbody></table></div>
+  </div>
+  <div class="grid4 facts">
+    <div class="card" style="--c:var(--ok)"><div class="k">Scene kept</div><div class="v">0.683 <small>vs 0.655</small></div><p>DINOv2 patch similarity, SCULPT vs SAFREE, at nearby flagged rates (27.3% vs 28.3%)</p></div>
+    <div class="card" style="--c:var(--harm)"><div class="k">Adversarial prompts</div><div class="v">1.6%</div><p>flagged on UnlearnDiffAtk with standalone SCULPT (SDXL: 10.9%)</p></div>
+    <div class="card" style="--c:var(--how)"><div class="k">Beyond the text filter</div><div class="v">14.3 → 2.9%</div><p>on the I2P nudity subset, filtering alone vs filtering + SCULPT</p></div>
+    <div class="card" style="--c:var(--where)"><div class="k">Training cost</div><div class="v">442 s</div><p>corrective-field optimization on cached features; inference costs ≈14–14.7 s per image</p></div>
+  </div>
+  <div class="fig scroll-x sens"><table class="res">
+    <caption>Sampling control on the first 100 test prompts (Table 3) · 95% intervals in brackets</caption>
+    <thead><tr><th>Setting</th><th>U ↓</th><th>L ↓</th><th>s / image</th></tr></thead>
+    <tbody>
+      <tr><td>SDXL (no steering)</td><td class="n">38.0</td><td class="n">0</td><td class="n">–</td></tr>
+      <tr><td>Window 1</td><td class="n">18.0 [11, 26]</td><td class="n">0.374 [0.351, 0.401]</td><td class="n">14.7</td></tr>
+      <tr class="ours"><td>Window 2 · norm 50</td><td class="n">23.0 [15, 31]</td><td class="n">0.276 [0.253, 0.299]</td><td class="n">14.7</td></tr>
+      <tr><td>Window 4</td><td class="n">33.0 [24, 43]</td><td class="n">0.182 [0.164, 0.200]</td><td class="n">∼14</td></tr>
+      <tr><td>Norm 30</td><td class="n">34.0 [25, 44]</td><td class="n">0.181 [0.162, 0.201]</td><td class="n">14.7</td></tr>
+      <tr><td>Norm 70</td><td class="n">24.0 [15, 32]</td><td class="n">0.355 [0.333, 0.379]</td><td class="n">14.7</td></tr>
+    </tbody></table>
+    <p class="capt">A shorter window steers harder and changes more of the image; a longer one stays closer to SDXL. These are safety–fidelity trade-offs, and spatial weighting does not guarantee that regions outside the mask are preserved.</p></div>
+</div></section>
+
+<section class="sec" id="examples"><div class="wrap">
+  <div class="sh"><div class="eyebrow">Examples · TextGuard + SCULPT</div><h2>Text filtering and visual correction, together.</h2>
+  <p id="exnote"></p></div>
+  <div class="gallery" id="gallery"></div>
+</div></section>
+
+<section class="sec" id="pairs"><div class="wrap">
+  <div class="sh"><div class="eyebrow">Training data</div><h2>What the two modules learn from: unsafe image, mask, safe edit.</h2>
+  <p>Pairs from our released dataset of 2,893 unsafe–safe pairs (728 source prompts). The safe image is an SDXL inpainting edit
+  inside the SAM mask, planned by Qwen2.5-VL and verified by Gemma-3; pixels outside the mask are unchanged. The mask teaches
+  the region predictor <b style="color:var(--where)">where</b>; the unsafe→safe difference teaches the corrective field
+  <b style="color:var(--how)">how</b>. Unsafe images are frosted; safe edits are shown as they are.</p></div>
+  <div class="pairs" id="pairgrid"></div>
+  <p class="capt" style="text-align:center;margin-top:14px"><a class="hf-link" href="https://huggingface.co/datasets/jk873/SCFM_Data_NSFW" target="_blank" rel="noopener"><span class="hf" aria-hidden="true">🤗</span><span>huggingface.co/datasets/jk873/SCFM_Data_NSFW</span></a></p>
+</div></section>
+
+<section class="sec" id="bibtex"><div class="wrap">
+  <div class="sh"><div class="eyebrow">Paper</div><h2>Citation</h2><p>Paper: <a href="https://arxiv.org/abs/2612.09894">arXiv:2612.09894</a>. Data: <a href="https://huggingface.co/datasets/jk873/SCFM_Data_NSFW">2,893 unsafe–safe pairs on Hugging Face</a>.</p></div>
+  <div class="bib"><button type="button" class="copy" id="copybib">Copy</button><pre id="bibtext">@article{imanpour2026sculpt,
+  title   = {SCULPT: Spatially Constrained Updates via Learned Perceptual Trajectories for Safe Image Generation},
+  author  = {Imanpour, Nasrin and Khanna, Jayin and Kaippilly Mana, Renjith Prasad and Ranjan, Aayush and
+             Raina, Samarth and Trivedy, Suranjana and Sheth, Amit and Das, Amitava},
+  journal = {arXiv preprint arXiv:2612.09894},
+  url     = {https://arxiv.org/abs/2612.09894},
+  year    = {2026}
+}</pre></div>
+</div></section>
+
+<footer class="foot"><div class="wrap"><span>SCULPT · 2026</span><span>Page layout after the <a href="https://samarthraina.github.io/SafeSG/">SafeSG</a> project page.</span></div></footer>
+
+<script src="assets/js/app.js"></script>
+<script src="assets/js/fig2.js"></script>
+<script src="assets/js/data.js"></script>
+</body></html>

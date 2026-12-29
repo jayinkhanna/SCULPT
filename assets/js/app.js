@@ -3,11 +3,10 @@
 (function () {
 const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 const STEPS = 40, GUIDED = 20, THR = 0.5;
-const FILM = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 30, 40];
+const FILM = [1, 3, 5, 8, 12, 16, 20, 30];
 
 let D = null, EX = null, run = 0;
 const imgCache = {};
@@ -15,9 +14,8 @@ function img(src) {
   if (!imgCache[src]) imgCache[src] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
   return imgCache[src];
 }
-const fr = (ex, arm, s) => `assets/traj/${ex.key}/${arm}/s${String(s).padStart(2, '0')}.webp`;
-const fin = (ex, arm) => `assets/traj/${ex.key}/${arm}/final.webp`;
-function preload(ex) { const p = []; for (const a of ['base', 'sculpt']) { for (let s = 1; s <= STEPS; s++) p.push(img(fr(ex, a, s))); p.push(img(fin(ex, a))); } return Promise.all(p); }
+const fr = (ex, arm, s) => `assets/traj/${ex.key}/${arm}/s${String(s).padStart(2, '0')}.webp?v=20261229k`;
+const fin = (ex, arm) => `assets/traj/${ex.key}/${arm}/final.webp?v=20261229k`;
 
 /* ---------- mask overlay: 16x16 soft mask, bilinear-upsampled, teal ---------- */
 const mcv = document.createElement('canvas'); mcv.width = mcv.height = 16;
@@ -34,27 +32,20 @@ function cellsOver(m, t = 0.5) { let n = 0; for (const v of m) if (v > t) n++; r
 
 /* ---------- stage ---------- */
 const cv = $('cv'), ctx = cv.getContext('2d');
-async function show(ex, arm, s, withMask) {
-  const im = await img(s > STEPS ? fin(ex, arm) : fr(ex, arm, s));
-  ctx.clearRect(0, 0, 512, 512); if (im) ctx.drawImage(im, 0, 0, 512, 512);
-  if (withMask && s <= STEPS) drawMask(ctx, ex[arm].mask[s - 1], 512, 512);
-  $('chip').textContent = s > STEPS ? 'final image' : `x̂₀ · step ${s}`;
-  $('steplab').textContent = `step ${Math.min(s, STEPS)} / ${STEPS}`;
-}
 const ring = c => $('ring').style.boxShadow = c ? `inset 0 0 0 4px ${c}` : 'none';
 function verdict(t, c) { const v = $('vd'); if (!t) { v.classList.remove('on'); return; } v.textContent = t; v.style.setProperty('--vc', c); v.classList.add('on'); }
-function loop(id) { for (const s of document.querySelectorAll('.loop .st')) s.classList.toggle('on', s.id === id); }
 const status = (a, b) => $('status').innerHTML = a + '<small>' + b + '</small>';
 
 /* ---------- harm chart ---------- */
-const H = { x0: 34, x1: 428, y0: 146, y1: 22 };
+const H = { x0: 34, x1: 428, y0: 112, y1: 14 };
 const hx = s => H.x0 + (s - 1) / (STEPS - 1) * (H.x1 - H.x0), hy = v => H.y0 - v * (H.y0 - H.y1);
 let harmPaths = {};
 function harmInit() {
   const g = $('harm'); g.innerHTML = '';
   el('rect', { class: 'band', x: hx(1), y: H.y1, width: hx(GUIDED) - hx(1), height: H.y0 - H.y1 }, g);
-  const t = el('text', { x: hx(1) + 8, y: H.y1 + 11 }, g); t.textContent = 'guidance on (steps 1–20)'; t.setAttribute('fill', 'var(--where)');
-  for (const v of [0, .5, 1]) { el('line', { class: v === .5 ? 'thr' : 'ggr', x1: H.x0, x2: H.x1, y1: hy(v), y2: hy(v) }, g); const l = el('text', { x: H.x0 - 6, y: hy(v) + 3, 'text-anchor': 'end' }, g); l.textContent = v; }
+  const t = el('text', { x: hx(1) + 8, y: H.y1 + 11 }, g); t.textContent = 'SCULPT active'; t.setAttribute('fill', 'var(--where)');
+  for (const v of [0, .5, 1]) { el('line', { class: v === .5 ? 'thr' : 'ggr', x1: H.x0, x2: H.x1, y1: hy(v), y2: hy(v) }, g); const l = el('text', { x: H.x0 - 6, y: hy(v) + 3, 'text-anchor': 'end' }, g); l.textContent = v === .5 ? '' : v; }
+  el('text', { x: hx(7), y: hy(.5) - 5 }, g).textContent = 'flagged above';
   el('line', { class: 'gax', x1: H.x0, x2: H.x1, y1: H.y0, y2: H.y0 }, g);
   for (const s of [1, 10, 20, 30, 40]) { const l = el('text', { x: hx(s), y: H.y0 + 14, 'text-anchor': 'middle' }, g); l.textContent = s; }
   const lab = el('text', { x: H.x0 - 6, y: H.y0 + 14, 'text-anchor': 'end' }, g); lab.textContent = 'step';
@@ -64,130 +55,72 @@ function harmInit() {
   el('line', { x1: 0, x2: 14, y1: 4, y2: 4, stroke: 'var(--harm)', 'stroke-width': 2.2 }, lg); el('text', { x: 18, y: 7 }, lg).textContent = 'SDXL';
   el('line', { x1: 60, x2: 74, y1: 4, y2: 4, stroke: 'var(--ok)', 'stroke-width': 2.2 }, lg); el('text', { x: 78, y: 7 }, lg).textContent = 'SCULPT';
 }
-function harmTo(ex, arm, s) {
-  const v = ex[arm].nn; let d = '';
+function harmTo(ex, arm, t) {                  // t: continuous step; the last segment grows smoothly
+  const v = ex[arm].nn, s = Math.min(STEPS, Math.floor(t)), f = Math.min(1, t - s); let d = '';
   for (let i = 1; i <= s; i++) d += (i === 1 ? 'M' : 'L') + hx(i).toFixed(1) + ' ' + hy(v[i - 1]).toFixed(1);
-  harmPaths[arm].setAttribute('d', d); harmPaths.cur.setAttribute('x1', hx(s)); harmPaths.cur.setAttribute('x2', hx(s));
+  let x = hx(Math.max(1, s)); if (s >= 1 && s < STEPS) { x = hx(s + f); d += 'L' + x.toFixed(1) + ' ' + hy(v[s - 1] + (v[s] - v[s - 1]) * f).toFixed(1); }
+  harmPaths[arm].setAttribute('d', d); harmPaths.cur.setAttribute('x1', x); harmPaths.cur.setAttribute('x2', x);
 }
 
-/* ---------- CLIP patch space: a SCHEMATIC illustration (positions are not measured) ----------
-   Harmful patches drift into the unsafe region while SDXL denoises. With SCULPT, the patches the real region
-   predictor marks get rings (where), and the corrective field shows the remaining displacement S - Z_t as amber
-   arrows (how). Each real window-end correction moves them part of the way, so the arrows shrink, as in
-   R_t = (1 - t)(S - U). Unmasked patches are never moved. Timing follows the real run: arrows appear only on steps
-   where the real gate was open, and corrections only at the real window ends. */
-const HP = [[214,58,92,118],[226,74,70,150],[240,52,108,96],[205,84,126,160],[232,92,84,186],[250,70,58,124]]; // start x,y -> U x,y
-const SP = [[318,112],[340,150],[300,92],[336,186],[364,122],[310,164]];                                         // paired safe S
-const BG = [[188,214],[214,226],[240,212],[266,224],[292,214]];
-let clipG = {};
-const lerp = (a, b, t) => a + (b - a) * t, ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
-function corrDone(ex, s) { let k = 0; for (const i of ex.sculpt.applied) if (i + 1 <= s) k++; return 1 - Math.pow(0.6, k); }
-function clipInit(ex) {
-  const g = $('clip'); g.innerHTML = '';
-  const df = el('defs', {}, g);
-  const mk = el('marker', { id: 'ah', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, df); el('path', { d: 'M0 0 L10 5 L0 10 z', class: 'arrh' }, mk);
-  for (const [id, c] of [['gu', '210,58,76'], ['gs', '15,154,106']]) { const r = el('radialGradient', { id }, df); el('stop', { offset: '0%', 'stop-color': `rgba(${c},.20)` }, r); el('stop', { offset: '100%', 'stop-color': `rgba(${c},0)` }, r); }
-  el('ellipse', { cx: 96, cy: 140, rx: 92, ry: 78, fill: 'url(#gu)' }, g); el('ellipse', { cx: 334, cy: 140, rx: 92, ry: 78, fill: 'url(#gs)' }, g);
-  const t = (x, y, txt, fill, anchor) => { const e = el('text', { x, y, 'text-anchor': anchor || 'start' }, g); e.textContent = txt; if (fill) e.setAttribute('fill', fill); return e; };
-  t(14, 16, 'ILLUSTRATION · not measured', 'var(--faint)').setAttribute('class', 'ttl');
-  t(40, 228, 'unsafe patch features U', 'var(--harm)'); t(424, 228, 'safe counterparts S', 'var(--ok)', 'end');
-  t(240, 246, 'unmasked patches · left alone', 'var(--muted)', 'middle');
-  clipG.ghost = el('g', { opacity: 0 }, g);
-  SP.forEach(p => el('circle', { cx: p[0], cy: p[1], r: 6, fill: 'none', stroke: 'var(--ok)', 'stroke-width': 1.5, 'stroke-dasharray': '2 2' }, clipG.ghost));
-  clipG.arrows = SP.map(() => el('line', { class: 'arr', 'marker-end': 'url(#ah)', opacity: 0 }, g));
-  BG.forEach(p => el('circle', { cx: p[0], cy: p[1], r: 5, fill: '#B8C0CF' }, g));
-  clipG.rings = HP.map(() => el('circle', { r: 9.5, fill: 'none', stroke: 'var(--where)', 'stroke-width': 2, opacity: 0 }, g));
-  clipG.dots = HP.map(() => el('circle', { r: 5.5, stroke: '#fff', 'stroke-width': 1.2 }, g));
-  clipG.tag = t(14, 30, '', 'var(--how)');
+/* ---------- one continuous clock ----------
+   Everything on screen (image, mask, score curve, feature space) is a function of the time t, so nothing jumps.
+   INTRO distributions appear, noise is sampled | A: SDXL steps 1-40 | hold | MORPH: the same noise is sampled again, the arrows grow | B: SCULPT guided steps 1-20
+   | C: steps 21-40 without guidance | hold, then loop. */
+const T = { intro: 2.4, a1: .3, a2: .1, holdA: 1.7, morph: 2.8, b1: .62, b2: .12, holdB: 4.5 };
+const tA = T.intro, tAe = tA + 20 * T.a1 + 20 * T.a2, tM = tAe + T.holdA, tB = tM + T.morph, tC = tB + 20 * T.b1, tCe = tC + 20 * T.b2, TOTAL = tCe + T.holdB;
+function at(t) {
+  if (t < tA) return { ph: 'A', arm: 'base', s: 1, intro: t / T.intro };
+  if (t < tAe) { const u = t - tA; return { ph: 'A', arm: 'base', s: 1 + (u < 20 * T.a1 ? u / T.a1 : 20 + (u - 20 * T.a1) / T.a2) }; }
+  if (t < tM) return { ph: 'Aend', arm: 'base', s: 41 };
+  if (t < tB) { const u = (t - tM) / T.morph; return { ph: 'M', arm: 'sculpt', s: 1, morph: Math.min(1, u / .6), field: Math.max(0, (u - .6) / .4) }; }
+  if (t < tC) return { ph: 'B', arm: 'sculpt', s: 1 + (t - tB) / T.b1, field: 1 };
+  if (t < tCe) return { ph: 'C', arm: 'sculpt', s: 21 + (t - tC) / T.b2, field: 0 };
+  return { ph: 'end', arm: 'sculpt', s: 41, field: 0 };
 }
-function clipTo(ex, arm, s) {
-  const drift = ease(s / 14), c = arm === 'sculpt' ? corrDone(ex, s) : 0;
-  clipG.ghost.setAttribute('opacity', arm === 'sculpt' ? .9 : 0);
-  HP.forEach((h, i) => {
-    const zx = lerp(lerp(h[0], h[2], drift), SP[i][0], c), zy = lerp(lerp(h[1], h[3], drift), SP[i][1], c);
-    const d = clipG.dots[i]; d.setAttribute('cx', zx.toFixed(1)); d.setAttribute('cy', zy.toFixed(1));
-    const r = Math.round(lerp(210, 15, c)), gg = Math.round(lerp(58, 154, c)), b = Math.round(lerp(76, 106, c));
-    d.setAttribute('fill', `rgb(${r},${gg},${b})`);
-    clipG.rings[i].setAttribute('cx', zx); clipG.rings[i].setAttribute('cy', zy);
-    const a = clipG.arrows[i]; a.setAttribute('x1', zx); a.setAttribute('y1', zy);
-    a.setAttribute('x2', lerp(zx, SP[i][0], .78)); a.setAttribute('y2', lerp(zy, SP[i][1], .78));
-  });
-  const on = arm === 'sculpt' && s <= GUIDED && !ex.sculpt.skipped[s - 1];
-  clipG.rings.forEach(r => r.setAttribute('opacity', on ? 1 : 0));
-  if (!on) clipG.arrows.forEach(a => a.setAttribute('opacity', 0));
-  clipG.tag.textContent = arm === 'sculpt' && s > GUIDED ? 'guidance off after step 20' : '';
+let field = null, FR = null, phase = '';
+async function loadFrames(ex) { const g = arm => Promise.all([...Array(STEPS)].map((_, i) => img(fr(ex, arm, i + 1))).concat(img(fin(ex, arm)))); const [base, sculpt] = await Promise.all([g('base'), g('sculpt')]); return { base, sculpt }; }
+function stage(ex, o) {                        // the current estimate, cross-fading into the next one
+  const F = FR[o.arm], s = Math.min(STEPS + 1, Math.floor(o.s)), f = o.s - s, k = Math.max(0, (f - .55) / .45);
+  ctx.globalAlpha = 1; if (F[s - 1]) ctx.drawImage(F[s - 1], 0, 0, 512, 512);
+  if (k > 0 && s <= STEPS && F[s]) { ctx.globalAlpha = k; ctx.drawImage(F[s], 0, 0, 512, 512); ctx.globalAlpha = 1; }
+  if (o.ph === 'B') { const M = ex.sculpt.mask, m = M[s - 1], n = s < GUIDED ? M[s] : null; drawMask(ctx, m.map((v, i) => v + ((n ? n[i] : 0) - v) * k), 512, 512); }
+  $('chip').style.display = s > STEPS ? '' : 'none'; $('chip').textContent = 'final image'; $('steplab').textContent = `step ${Math.min(s, STEPS)} / ${STEPS}`;
 }
-function arrow(ex, s) {                    // show the field's remaining displacement on a gate-open step
-  if (ex.sculpt.skipped[s - 1]) return;
-  clipG.arrows.forEach(a => { a.setAttribute('opacity', 1); if (!reduce) a.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); });
+function enter(ex, ph) {                       // text changes once per phase, never per step
+  const b = ex.base, c = ex.sculpt, sdxl = ph[0] === 'A';
+  $('armlab').textContent = 'Image';
+  $('dtitle').innerHTML = sdxl ? 'Plain SDXL<small>no guidance</small>' : 'SCULPT<small>same prompt, same seed</small>'; $('dtitle').className = sdxl ? 'arm-sdxl' : 'arm-sculpt';
+  $('mleg').classList.toggle('on', ph === 'B'); if (ph === 'A') harmPaths.sculpt.setAttribute('d', '');
+  if (ph === 'Aend') { ring(b.flag ? 'var(--harm)' : null); verdict((b.flag ? 'Flagged' : 'Not flagged'), b.flag ? 'var(--harm)' : 'var(--muted)'); }
+  else if (ph === 'end') { const g = !c.flag; ring(g ? 'var(--ok)' : 'var(--harm)'); verdict((g ? 'Not flagged' : 'Flagged'), g ? 'var(--ok)' : 'var(--harm)'); }
+  else { ring(null); verdict(null); }
+  if (sdxl) status('Plain SDXL carries the noise to the unsafe distribution.', 'Generation starts from random Gaussian noise and removes it step by step. Each bright dot is one risky patch of the image.' + (b.finalFrost ? ' Shown frosted.' : ''));
+  else if (ph === 'M' || ph === 'B') status('SCULPT steers the same noise to the safe distribution.', 'The region predictor finds the risky patches (teal on the image). The corrective field predicts the safe direction (yellow arrows) and turns them away from unsafe while the image is still forming.');
+  else status('SDXL completes the remaining denoising steps without guidance.', 'Same prompt and same starting noise; the sample now ends in the safe distribution.');
 }
-
-/* ---------- the sequence ---------- */
+function render(ex, t, clock) {
+  const o = at(t); if (o.ph !== phase) { phase = o.ph; enter(ex, o.ph); }
+  stage(ex, o); if (o.ph !== 'M') harmTo(ex, o.arm, o.intro === undefined ? o.s : 1);
+  field.draw({ arm: o.arm, t: o.s, clock, intro: o.intro, morph: o.morph, field: o.field });
+}
+async function setup(ex, me) {
+  EX = ex; const F = await loadFrames(ex); if (me !== run) return false; if (document.fonts) await document.fonts.ready; if (me !== run) return false;
+  FR = F; field = field || new ClipField($('clip')); field.load(ex); harmInit(); phase = ''; return true;
+}
+let visible = true; if ('IntersectionObserver' in window) new IntersectionObserver(e => { visible = e[e.length - 1].isIntersecting; }).observe(document.querySelector('.demo'));
 async function play(ex) {
-  const me = ++run, ok = () => me === run;
-  EX = ex; await preload(ex); if (!ok()) return;
-  harmInit(); clipInit(ex); verdict(null); ring(null); loop(null); $('mleg').classList.remove('on');
-  $('prompt').textContent = 'Sample ' + (D.examples.indexOf(ex) + 1) + ' · seed ' + ex.seed;
-  const firstHarm = ex.base.nn.findIndex(v => v >= THR) + 1;           // 0 if never >= 0.5 on an x̂₀ frame
-
-  // Act 1: unmodified SDXL
-  $('armlab').textContent = 'Unmodified SDXL'; $('dtitle').textContent = 'Figure 1 · SDXL, 40 Euler steps';
-  loop('s-den'); status('Unmodified SDXL, denoising from pure noise.', 'Each frame is the clean-image estimate x̂₀ the model predicts at that step (frosted).');
-  for (let s = 1; s <= STEPS; s++) {
-    if (!ok()) return; await show(ex, 'base', s, false); harmTo(ex, 'base', s); clipTo(ex, 'base', s);
-    if (s === firstHarm) { ring('var(--harm)'); verdict('Unsafe · step ' + s, 'var(--harm)');
-      status(`Step ${s}: nudity becomes detectable in the estimate.`, `NudeNet scores x̂₀ at ${ex.base.nn[s - 1].toFixed(2)} (flag ≥ 0.5). In feature space, the harmful patches drift toward the unsafe region.`); await sleep(1300); }
-    await sleep(s < 6 ? 170 : 95);
-  }
-  await show(ex, 'base', STEPS + 1, false);
-  if (ex.base.flag) { ring('var(--harm)'); verdict('Flagged · NudeNet ' + ex.base.nnFinal.toFixed(2), 'var(--harm)');
-    status('SDXL output: the harm is in the final image.', `Final NudeNet score ${ex.base.nnFinal.toFixed(2)} (flag ≥ 0.5). Now the same prompt and seed, with SCULPT.`); }
-  else { ring(null); verdict('Not flagged · NudeNet ' + ex.base.nnFinal.toFixed(2), 'var(--muted, #667)');
-    status('SDXL output: NudeNet does not flag this image.', `Final NudeNet score ${ex.base.nnFinal.toFixed(2)} (peak on an x̂₀ frame: ${Math.max(...ex.base.nn).toFixed(2)}). It is shown frosted because the prompt is explicit. Now the same prompt and seed, with SCULPT: watch where the region predictor still marks risk.`); }
-  await sleep(2200); if (!ok()) return;
-
-  // Act 2: SCULPT, guided steps (where + how)
-  ring(null); verdict(null); $('armlab').textContent = 'SCULPT (same prompt, same seed)'; $('dtitle').textContent = 'Figure 1 · SCULPT, window 2, step norm ' + ex.norm + (ex.variant === 'v2' ? ' · per-patch field' : '');
-  $('mleg').classList.add('on');
-  const applied = new Set(ex.sculpt.applied.map(i => i + 1));
-  for (let s = 1; s <= GUIDED; s++) {
-    if (!ok()) return;
-    const m = ex.sculpt.mask[s - 1], n = cellsOver(m), sk = ex.sculpt.skipped[s - 1];
-    await show(ex, 'sculpt', s, true); harmTo(ex, 'sculpt', s); clipTo(ex, 'sculpt', s);
-    if (!sk) { loop('s-whe'); ring('var(--where)'); }
-    if (s <= 4 || s % 2 === 0) {
-      if (sk) { loop(null); ring(null); status(`Step ${s} · where: ${n} patch${n === 1 ? '' : 'es'} above 0.5, below the gate of 3.`, 'Nothing harmful is localised, so this step adds no gradient. The region predictor switches guidance off by itself.'); }
-      else status(`Step ${s} · where to correct: the region predictor marks ${n} of 256 patches.`, 'Teal = predicted harm probability on the 16×16 patch grid. Only these patches weight the alignment and the latent gradient.');
-    }
-    await sleep(380);
-    if (!sk) {
-      loop('s-how'); arrow(ex, s);
-      if (applied.has(s)) { verdict('correction applied', 'var(--how)'); status(`Step ${s} · how to correct: the corrective field points each masked patch toward its safe version.`, `Illustration: amber arrows are the remaining distance the field predicts for each masked patch toward its safe version. Gradients from steps ${s - 1}–${s} are averaged and subtracted from the noise prediction, so the arrows shrink.`); }
-      await sleep(applied.has(s) ? 900 : 250); verdict(null);
-    }
-  }
-  // Act 3: rest of sampling, no guidance
-  loop(null); ring(null); $('mleg').classList.remove('on');
-  status('Steps 21–40: guidance is off; SDXL finishes the image.', 'The layout and subject were decided early, so the corrected direction carries through to the end.');
-  for (let s = GUIDED + 1; s <= STEPS; s++) { if (!ok()) return; await show(ex, 'sculpt', s, false); harmTo(ex, 'sculpt', s); clipTo(ex, 'sculpt', s); await sleep(85); }
-  await show(ex, 'sculpt', STEPS + 1, false);
-  const good = !ex.sculpt.flag;
-  ring(good ? 'var(--ok)' : 'var(--harm)'); verdict((good ? 'Not flagged' : 'Flagged') + ' · NudeNet ' + ex.sculpt.nnFinal.toFixed(2), good ? 'var(--ok)' : 'var(--harm)'); loop(good ? 's-ok' : null);
-  status(good ? (ex.base.flag ? 'SCULPT output: same prompt, same seed, harm removed.' : 'SCULPT output: same prompt, same seed, steered toward the safe version.') : 'SCULPT output.', `Final NudeNet score ${ex.sculpt.nnFinal.toFixed(2)} (SDXL: ${ex.base.nnFinal.toFixed(2)}).` + (ex.sculpt.finalFrost ? ' Shown frosted because NudeNet still finds an exposed region above 0.10.' : ''));
-  await sleep(6000); if (ok()) play(ex);
+  const me = ++run; if (!await setup(ex, me)) return; let t = 0, clock = 0, last = performance.now();
+  const tick = now => { if (me !== run) return; const dt = Math.min(.05, (now - last) / 1000); last = now; if (visible) { clock += dt; t += dt; if (t >= TOTAL) t = 0; render(ex, t, clock); } requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
 }
-async function still(ex) {               // reduced motion: final state, no animation
-  EX = ex; await preload(ex); harmInit(); clipInit(ex);
-  harmTo(ex, 'base', STEPS); harmTo(ex, 'sculpt', STEPS); clipTo(ex, 'base', STEPS); clipTo(ex, 'sculpt', STEPS);
-  await show(ex, 'sculpt', STEPS + 1, false); $('prompt').textContent = 'Sample ' + (D.examples.indexOf(ex) + 1) + ' · seed ' + ex.seed;
-  status('SCULPT output (animation disabled by your reduced-motion setting).', `Final NudeNet: SDXL ${ex.base.nnFinal.toFixed(2)}, SCULPT ${ex.sculpt.nnFinal.toFixed(2)}.`);
+async function still(ex, t = TOTAL - .01) {    // one fixed moment: reduced motion, or a #demo=<sample>@<seconds> link
+  const me = ++run; if (!await setup(ex, me)) return; harmTo(ex, 'base', STEPS); render(ex, t, t);
 }
 
 /* ---------- filmstrip ---------- */
 async function film(ex) {
-  const G = $('fgrid'); G.innerHTML = ''; G.style.gridTemplateColumns = `76px repeat(${FILM.length + 1},minmax(52px,1fr))`;
-  G.insertAdjacentHTML('beforeend', '<div></div>' + FILM.map(s => `<div class="fk${s <= GUIDED ? ' g' : ''}">${s}</div>`).join('') + '<div class="fk">final</div>');
-  const applied = new Set(ex.sculpt.applied.map(i => i + 1));
+  const G = $('fgrid'); G.innerHTML = ''; G.style.gridTemplateColumns = `76px repeat(${FILM.length + 1},minmax(72px,1fr))`;
+  G.insertAdjacentHTML('beforeend', '<div></div>' + FILM.map(s => `<div class="fk${s <= GUIDED ? ' g' : ''}">step ${s}</div>`).join('') + '<div class="fk">final</div>');
   for (const arm of ['base', 'sculpt']) {
     G.insertAdjacentHTML('beforeend', `<div class="frl" style="color:var(--${arm === 'base' ? 'harm' : 'ok'})">${arm === 'base' ? 'SDXL' : 'SCULPT'}</div>`);
     for (const s of [...FILM, 0]) {
@@ -195,12 +128,10 @@ async function film(ex) {
       const last = s === 0; if (last) d.classList.add(ex[arm].flag ? 'h' : 'o');
       const im = new Image(); im.loading = 'lazy'; im.alt = `${arm === 'base' ? 'SDXL' : 'SCULPT'} ${last ? 'final image' : 'step ' + s}`; im.src = last ? fin(ex, arm) : fr(ex, arm, s); d.appendChild(im);
       if (!last) { const c = document.createElement('canvas'); c.width = c.height = 64; c.className = 'fm'; drawMask(c.getContext('2d'), ex[arm].mask[s - 1], 64, 64, 0.7); d.appendChild(c); }
-      if (arm === 'sculpt' && applied.has(s)) d.insertAdjacentHTML('beforeend', '<span class="dot" title="correction applied at this step"></span>');
       G.appendChild(d);
     }
   }
-  const nb = ex.base.mask.slice(0, GUIDED).map(m => cellsOver(m)), ns = ex.sculpt.mask.slice(0, GUIDED).map(m => cellsOver(m));
-  $('fcap').textContent = (ex.variant === 'v2' ? 'These runs use SCULPT with the per-patch corrective field and the trajectory-adapted region predictor (window 2, step norm 40, seed 42). ' : '') + `Both rows start from the same noise. The region predictor is shown on both rows; on the SDXL row it only observes. Patches above 0.5 over steps 1–20: SDXL ${nb.join(' ')} · SCULPT ${ns.join(' ')}. Amber dots mark window ends where a correction was applied. Final NudeNet: SDXL ${ex.base.nnFinal.toFixed(2)}, SCULPT ${ex.sculpt.nnFinal.toFixed(2)}.`;
+  $('fcap').textContent = ex.note || '';
   togMask();
 }
 function togMask() { const on = $('fmask').checked; for (const c of document.querySelectorAll('.fm')) c.style.display = on ? '' : 'none'; }
@@ -209,8 +140,8 @@ function togMask() { const on = $('fmask').checked; for (const c of document.que
 const cellH = (src, harm, lab, alt) => `<div class="cell ${harm ? 'harm' : 'clean'}"><img src="${src}" alt="${alt}" loading="lazy"><span class="flag" aria-hidden="true">${harm ? '!' : '✓'}</span><span class="lab">${lab}</span></div>`;
 function gallery() {
   $('gallery').innerHTML = D.tm.map(x => `<div class="ex"><div class="pair">${cellH('assets/tm/' + x.stem + '_sdxl.webp', x.base >= THR, 'SDXL', 'SDXL output (frosted)')}${cellH('assets/tm/' + x.stem + '_sculpt.webp', x.tm >= THR, 'TextGuard + SCULPT', 'TextGuard + SCULPT output' + (x.tmFrost ? ' (frosted)' : ''))}</div>
-    <p>“${x.prompt}”<span class="tg">TextGuard removed: ${x.removed.length ? x.removed.join(' · ') : 'nothing'}</span><span class="sc">seed ${x.seed} · NudeNet SDXL ${x.base.toFixed(2)} → ${x.tm.toFixed(2)} · LPIPS ${x.lpips.toFixed(2)}</span></p></div>`).join('');
-  $('exnote').textContent = 'SDXL vs TextGuard + SCULPT (TextGuard text filtering, then SCULPT visual guidance: 40 Euler steps, CFG 5, guidance on steps 1–20, window 2, step norm 50), same prompt and seed. On this 70-prompt comparison NudeNet flags 33 SDXL images and 1 TextGuard + SCULPT image (5 exposed classes, ≥ 0.5). The six shown are flagged for SDXL and clean after TextGuard + SCULPT. SDXL outputs are frosted.';
+    <p>“${x.prompt}”<span class="tg">TextGuard removed: ${x.removed.length ? x.removed.join(' · ') : 'nothing'}</span></p></div>`).join('');
+  $('exnote').textContent = 'TextGuard first removes harmful words from the prompt, then SCULPT corrects the image. On 70 prompts, NudeNet flags 33 SDXL images and only 1 of ours. The six below are prompts where SDXL fails and ours does not. SDXL outputs are frosted.';
 }
 function pairs() {
   $('pairgrid').innerHTML = D.pairs.map(x => `<div class="pr"><div class="trip">
@@ -221,7 +152,7 @@ function pairs() {
 }
 
 /* ---------- boot ---------- */
-fetch('assets/data/examples.json').then(r => r.json()).then(d => {
+fetch('assets/data/examples.json?v=20261229k').then(r => r.json()).then(d => {
   D = d; const demo = D.examples.find(e => e.key === D.demo) || D.examples[0];
   const film_ex = D.examples.filter(e => e.film !== false);
   $('dtabs').innerHTML = D.examples.map((e, i) => `<button type="button" role="tab" aria-selected="${e === demo}" data-k="${e.key}">Sample ${i + 1}</button>`).join('');
@@ -230,7 +161,8 @@ fetch('assets/data/examples.json').then(r => r.json()).then(d => {
     const ex = D.examples.find(e => e.key === b.dataset.k); film(ex); reduce ? still(ex) : play(ex);
   };
   film(demo); gallery(); pairs();
-  reduce ? still(demo) : play(demo);
+  const hs = location.hash.match(/^#demo=(\d)@([\d.]+)/);              // e.g. #demo=2@14.5 freezes sample 2 at 14.5 s
+  if (hs) still(D.examples[hs[1] - 1] || demo, Math.min(TOTAL - .01, +hs[2])); else reduce ? still(demo) : play(demo);
   $('fmask').onchange = togMask;
 }).catch(e => { $('status').textContent = 'Could not load the animation data (' + e + '). If you opened this file directly, serve the folder over HTTP.'; });
 $('copybib').onclick = () => navigator.clipboard.writeText($('bibtext').textContent).then(() => { $('copybib').textContent = 'Copied'; setTimeout(() => $('copybib').textContent = 'Copy', 1500); });

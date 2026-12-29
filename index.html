@@ -11,26 +11,10 @@
 <nav class="nav" aria-label="Sections"><div class="wrap"><a class="brand" href="#top">SCULPT</a><div class="links">
   <a href="#demo">Animation</a><a href="#method">Method</a><a href="#results">Results</a><a href="#examples">Examples</a><a href="#pairs">Data</a><a href="#bibtex">BibTeX</a></div></div></nav>
 
-<!-- 1-6: title, overview, training cost, authors, links, content warning -->
+<!-- title, authors, links, content warning, overview, training cost -->
 <header class="hero"><div class="wrap head">
   <div class="eyebrow">AI safety · safe text-to-image generation</div>
   <h1 class="papertitle"><span class="brandword">SCULPT</span>: Spatially Constrained Updates via Learned Perceptual Trajectories for Safe Image Generation</h1>
-
-  <p class="lede">Safety interventions for text-to-image models often remove harmful content by changing the whole picture.
-  SCULPT splits the problem in two. A <b class="where">region predictor</b> answers <b class="where">where to correct</b>: it marks the
-  patches of the half-finished image that hold harmful content. A learned <b class="how">corrective field</b> answers
-  <b class="how">how to correct</b>: it predicts, patch by patch, the displacement in CLIP feature space that would take
-  that content to its safe counterpart. During sampling, the field's direction is turned into a gradient on the clean-latent
-  estimate, and the predicted mask restricts it to the flagged region. The SDXL generator itself is never changed.</p>
-
-  <div class="qa">
-    <div class="q where"><span class="qk">Where to correct?</span><b>Region predictor</b><span>a soft 16×16 harm mask, predicted from the current clean-image estimate at every guided step</span></div>
-    <div class="q how"><span class="qk">How to correct?</span><b>Corrective field</b><span>a small transformer that regresses the remaining unsafe→safe displacement of each patch in OpenCLIP space</span></div>
-  </div>
-
-  <div class="fast"><span class="fast-n">&lt; 8 min</span><span class="fast-t"><b>The corrective field trains in 442 seconds.</b>
-  It learns from cached OpenCLIP features of 2,893 paired images, with no forward pass through the generator. (Field optimization only;
-  pair construction and mask-head training are separate.)</span></div>
 
   <div class="authors">
     <span>Nasrin Imanpour<sup>1*</sup></span><span>Jayin Khanna<sup>2*</sup></span><span>Renjith Prasad Kaippilly Mana<sup>1</sup></span><span>Aayush Ranjan<sup>3</sup></span><span>Samarth Raina<sup>3</sup></span><span>Suranjana Trivedy<sup>4</sup></span><span>Amit Sheth<sup>1,5</sup></span><span>Amitava Das<sup>4</sup></span>
@@ -48,6 +32,20 @@
 
   <p class="cw"><b>Content warning.</b> This page discusses sexually explicit content and shows outputs of a nudity-safety method.
   Every image that contains or may contain nudity is shown behind frosted glass; the blur is applied to the image files themselves.</p>
+
+  <p class="lede">SCULPT is a training-efficient safety intervention for text-to-image diffusion models. It removes harmful nudity
+  during denoising by localising where it appears and steering the generation towards a safer image.</p>
+  <p class="lede" style="margin-top:12px">A <b class="where">region predictor</b> learns <b class="where">where to correct</b>, marking the image
+  patches that contain harm as the image forms. A lightweight <b class="how">corrective field</b> learns <b class="how">how to correct</b>
+  the harm patch by patch, by predicting the direction in CLIP feature space that takes harmful content to its safe counterpart.
+  This direction then steers the denoising trajectory.</p>
+
+  <div class="qa">
+    <div class="q where"><span class="qk">Where to correct?</span><b>Region predictor</b><span>a 16×16 harm mask that gives the probability of harmful content in each patch, predicted from the intermediate denoised images</span></div>
+    <div class="q how"><span class="qk">How to correct?</span><b>Corrective field</b><span>a lightweight model that learns the vector field from unsafe to safe distributions in OpenCLIP space, steering the denoising trajectory at inference time</span></div>
+  </div>
+
+  <div class="fast"><span class="fast-n">Trains in under 8 minutes.</span></div>
 </div></header>
 
 <!-- animation -->

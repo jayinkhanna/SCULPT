@@ -327,3 +327,11 @@ tr.ours td{background:#F3F7FF}tr.ours td:first-child{font-weight:600}
 @media(max-width:860px){.mt{grid-template-columns:minmax(0,1fr)}}
 .hf-link.big{font-size:1.2rem;padding:15px 30px;gap:12px}.hf-link.big .hf{font-size:1.6rem}
 @media(max-width:560px){.hf-link.big{font-size:min(1rem,3.3vw);padding:13px 14px;gap:8px;white-space:nowrap}.hf-link.big .hf{font-size:1.3em}}
+
+
+/* training-data panel: heading and diagram together fit a laptop screen */
+#pairs{padding-top:36px}#pairs .sh{margin-bottom:16px}#pairs .sh .eyebrow{margin-bottom:6px}#pairs .sh h2{font-size:clamp(1.4rem,1rem + 1vw,1.8rem)}#pairs .sh p{font-size:.95rem;line-height:1.5;margin-top:8px}
+#data-pipe{max-width:1080px;margin-inline:auto;padding:12px 18px 14px}#data-pipe .db-head h3{font-size:1.05rem;margin:0}#data-pipe .pair-sum{font-size:.88rem;margin-top:4px}
+#pairsvg text{font-size:13.5px}#pairsvg .t{font-size:15.5px}
+.hf-link.big{font-size:1.02rem;padding:10px 20px;gap:9px}.hf-link.big .hf{font-size:1.25rem}
+@media(max-width:560px){.hf-link.big{font-size:min(.92rem,3.2vw);padding:10px 14px;gap:7px}}
